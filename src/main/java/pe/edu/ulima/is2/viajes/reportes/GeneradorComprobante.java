@@ -93,13 +93,6 @@ public class GeneradorComprobante {
         return comprobante;
     }
 
-    // formato antiguo de comprobante (ya no se usa, pero lo dejamos por si acaso)
-    private String formatoAntiguo(Reserva reserva) {
-        String comprobante = "COMPROBANTE\n";
-        comprobante += reserva.getCliente().getNombres() + "\n";
-        comprobante += "S/ " + reserva.getMontoTotal() + "\n";
-        return comprobante;
-    }
 
     private static String cabecera() {
         return "========================================\n"
