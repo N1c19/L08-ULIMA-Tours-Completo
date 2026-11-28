@@ -21,6 +21,10 @@ public class GeneradorComprobante {
     // Genera el comprobante
     public String generar(Reserva reserva, String tipo, String ruc, String razonSocial, String direccion,
                           boolean detalle, LocalDate fecha) {
+        return generar(reserva, tipo, new DatosFactura(ruc, razonSocial, direccion), detalle, fecha);
+    }
+
+    private String generar(Reserva reserva, String tipo, DatosFactura datos, boolean detalle, LocalDate fecha) {
         String comprobante = "";
         // obtener el total
         double montoTotal = reserva.getMontoTotal().doubleValue();
@@ -43,21 +47,21 @@ public class GeneradorComprobante {
                 comprobante += detallePaquete(reserva);
             }
         } else if (tipo.equals("FACTURA")) {
-            // validar ruc
-            if (ruc == null || ruc.length() != 11 || !(ruc.startsWith("10") || ruc.startsWith("20"))) {
+            // validar datos.ruc()
+            if (datos.ruc() == null || datos.ruc().length() != 11 || !(datos.ruc().startsWith("10") || datos.ruc().startsWith("20"))) {
                 throw new IllegalArgumentException("RUC invalido");
             }
-            if (razonSocial == null || razonSocial.trim().isEmpty()) {
+            if (datos.razonSocial() == null || datos.razonSocial().trim().isEmpty()) {
                 throw new IllegalArgumentException("La razon social es obligatoria");
             }
             comprobante += cabecera();
             comprobante += "FACTURA ELECTRONICA F001-" + String.format("%06d", correlativoFactura) + "\n";
             correlativoFactura++;
             comprobante += "Fecha de emision: " + formatearFecha(fecha) + "\n";
-            comprobante += "Senor(es): " + razonSocial.trim() + "\n";
-            comprobante += "RUC: " + ruc + "\n";
-            if (direccion != null && !direccion.trim().isEmpty()) {
-                comprobante += "Direccion: " + direccion.trim() + "\n";
+            comprobante += "Senor(es): " + datos.razonSocial().trim() + "\n";
+            comprobante += "RUC: " + datos.ruc() + "\n";
+            if (datos.direccion() != null && !datos.direccion().trim().isEmpty()) {
+                comprobante += "Direccion: " + datos.direccion().trim() + "\n";
             }
             comprobante += "----------------------------------------\n";
             if (detalle) {
@@ -120,4 +124,6 @@ public class GeneradorComprobante {
         }
         return detalle + "----------------------------------------\n";
     }
+
+    private record DatosFactura(String ruc, String razonSocial, String direccion) {}
 }
