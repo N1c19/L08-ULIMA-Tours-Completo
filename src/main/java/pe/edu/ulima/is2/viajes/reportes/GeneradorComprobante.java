@@ -12,6 +12,8 @@ import java.util.Locale;
  * Genera el texto del comprobante de pago (boleta o factura) de una reserva.
  */
 public class GeneradorComprobante {
+    private static final double UMBRAL_DOCUMENTO_BOLETA = 700;
+    private static final double FACTOR_IGV = 1.18;
 
     private int correlativoBoleta = 1;  // correlativo de boletas
     private int correlativoFactura = 1; // correlativo de facturas
@@ -37,7 +39,7 @@ public class GeneradorComprobante {
                     + (fecha.getMonthValue() < 10 ? "0" : "") + fecha.getMonthValue() + "/" + fecha.getYear() + "\n";
             comprobante += "Cliente: " + reserva.getCliente().getNombres() + "\n";
             // si el monto supera 700 se debe mostrar el documento del cliente
-            if (montoTotal > 700) {
+            if (montoTotal > UMBRAL_DOCUMENTO_BOLETA) {
                 comprobante += "Documento: " + reserva.getCliente().getTipoDocumento() + " "
                         + reserva.getCliente().getNumeroDocumento() + "\n";
             }
@@ -103,7 +105,7 @@ public class GeneradorComprobante {
                 comprobante += "OP. EXONERADA: S/ " + String.format(Locale.US, "%.2f", montoTotal) + "\n";
                 comprobante += "IGV (18%): S/ " + String.format(Locale.US, "%.2f", 0.0) + "\n";
             } else {
-                double baseGravada = montoTotal / 1.18;
+                double baseGravada = montoTotal / FACTOR_IGV;
                 double impuesto = montoTotal - baseGravada;
                 comprobante += "OP. GRAVADA: S/ " + String.format(Locale.US, "%.2f", baseGravada) + "\n";
                 comprobante += "IGV (18%): S/ " + String.format(Locale.US, "%.2f", impuesto) + "\n";
