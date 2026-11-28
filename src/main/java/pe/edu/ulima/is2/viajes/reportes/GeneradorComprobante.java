@@ -60,7 +60,6 @@ public class GeneradorComprobante {
                 }
                 comprobante += "----------------------------------------\n";
             }
-            comprobante += "TOTAL: S/ " + String.format(Locale.US, "%.2f", montoTotal) + "\n";
         } else if (tipo.equals("FACTURA")) {
             // validar ruc
             if (ruc == null || ruc.length() != 11 || !(ruc.startsWith("10") || ruc.startsWith("20"))) {
@@ -110,10 +109,10 @@ public class GeneradorComprobante {
                 comprobante += "OP. GRAVADA: S/ " + String.format(Locale.US, "%.2f", baseGravada) + "\n";
                 comprobante += "IGV (18%): S/ " + String.format(Locale.US, "%.2f", impuesto) + "\n";
             }
-            comprobante += "TOTAL: S/ " + String.format(Locale.US, "%.2f", montoTotal) + "\n";
         } else {
             throw new IllegalArgumentException("Tipo de comprobante desconocido: " + tipo);
         }
+        comprobante += "TOTAL: S/ " + String.format(Locale.US, "%.2f", montoTotal) + "\n";
         // pie
         comprobante += "========================================\n";
         if (reserva.getCliente().getCategoria() == CategoriaCliente.VIP) {
