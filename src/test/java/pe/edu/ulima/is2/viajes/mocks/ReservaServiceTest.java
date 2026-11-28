@@ -34,6 +34,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -43,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
@@ -88,6 +90,8 @@ class ReservaServiceTest {
     @Test
     @DisplayName("MK01 - La reserva exitosa usa el monto calculado y descuenta cupos")
     void reservaExitosa() {
+        AtomicInteger cuposPersistidos = new AtomicInteger(10);
+        simularPersistenciaDeCupos(cuposPersistidos);
         // Arrange: se programa (stubbing) la respuesta de cada dependencia
         when(clienteRepository.buscarPorDocumento(TipoDocumento.DNI, "45678912")).thenReturn(Optional.of(cliente));
         when(paqueteRepository.buscarPorCodigo("CUS-01")).thenReturn(Optional.of(paquete));
@@ -111,6 +115,7 @@ class ReservaServiceTest {
         assertEquals(new BigDecimal("2813.00"), reserva.getMontoTotal());
         assertEquals(HOY, reserva.getFechaReserva());             // viene del reloj fijo
         assertEquals(8, paquete.getCuposDisponibles());           // 10 - 2 pasajeros
+        assertEquals(8, cuposPersistidos.get());
     }
 
     @Test
@@ -224,9 +229,12 @@ class ReservaServiceTest {
     @DisplayName("MK11 - Reembolso aprobado y redondeo HALF_UP")
     void reembolsoAprobadoRedondeaYLiberarCupos() {
         Reserva reserva = stubCancelacion(new BigDecimal("100.02"), 25);
+        AtomicInteger cuposPersistidos = new AtomicInteger(8);
+        simularPersistenciaDeCupos(cuposPersistidos);
         BigDecimal esperado = new BigDecimal("25.01");
         when(pasarelaPago.reembolsar("AUT123", esperado)).thenReturn(ResultadoPago.aprobado("R123"));
         comprobarCancelacion(reserva, esperado);
+        assertEquals(10, cuposPersistidos.get());
     }
 
     @Test
@@ -299,5 +307,13 @@ class ReservaServiceTest {
         assertAll(() -> assertEquals(esperado, service.cancelar(42L)),
                 () -> assertEquals(EstadoReserva.CANCELADA, reserva.getEstado()),
                 () -> assertEquals(10, paquete.getCuposDisponibles()));
+    }
+
+    private void simularPersistenciaDeCupos(AtomicInteger cuposPersistidos) {
+        doAnswer(inv -> {
+            PaqueteTuristico guardado = inv.getArgument(0);
+            cuposPersistidos.set(guardado.getCuposDisponibles());
+            return null;
+        }).when(paqueteRepository).guardar(eq(paquete));
     }
 }
